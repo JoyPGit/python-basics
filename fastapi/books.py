@@ -1,12 +1,6 @@
-from http.client import HTTPException
-from unicodedata import category
+from fastapi import FastAPI, Body, HTTPException, status
+from starlette.status import HTTP_404_NOT_FOUND
 
-import fastapi
-from fastapi import FastAPI
-from starlette.status import HTTP_207_MULTI_STATUS, HTTP_404_NOT_FOUND
-
-# fast api application
-# books:app -> the app is used in command `uvicorn books:app --reload`
 app = FastAPI()
 
 BOOKS = [
@@ -15,39 +9,73 @@ BOOKS = [
     {"title": "Title Three", "author": "Author Three", "category": "history"},
     {"title": "Title Four", "author": "Author Four", "category": "math"},
     {"title": "Title Five", "author": "Author Five", "category": "history"},
-    {"title": "Title Six", "author": "Author One", "category": "science"},
+    {"title": "Title Six", "author": "Author One", "category": "history"},
     {"title": "Title one", "author": "Author Two", "category": "math"},
 ]
 
 
 @app.get("/")
-async def get_api():
+async def get_root():
     return {"message": "Hello Joy"}
 
 
 @app.get("/books")
-async def get_api():
+async def get_all_books():
     return BOOKS
 
-# path param book_title is of type string, needs to be specified
+
 @app.get("/book/{book_title}")
-async def get_api(book_title: str):
+async def get_book_by_title(book_title: str):
     for book in BOOKS:
         if book["title"].lower() == book_title.lower():
             return book
-    else:
-        raise HTTPException(HTTP_404_NOT_FOUND)
+    raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="Book not found")
 
-# query param
+
 @app.get("/books/")
-async def get_api(category: str):
-    books_response = []
-    for book in BOOKS:
-        if book["category"].lower() == category.lower():
-            books_response.append(book)
+async def get_books_by_category(category: str):
+    books_response = [book for book in BOOKS if book["category"].lower() == category.lower()]
     if not books_response:
-        raise HTTPException(HTTP_404_NOT_FOUND)
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="No books found for this category")
+    return books_response
+
+
+@app.get("/books/{book_author}/")
+async def get_books_by_author_and_category(book_author: str, category: str):
+    books_response = [
+        book for book in BOOKS
+        if book["author"].lower() == book_author.lower() and book["category"].lower() == category.lower()
+    ]
+    if not books_response:
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="No books found")
     # alternate way
     # if len(books_response) == 0:
     #     raise HTTPException(HTTP_404_NOT_FOUND)
     return books_response
+
+
+@app.post("/books/create-book")
+async def create_book(new_book: dict = Body(...)):
+    BOOKS.append(new_book)
+    return {"message": "Book added successfully", "book": new_book}
+
+# updated book = Body()
+# Using dict in updated_book: dict = Body() tells FastAPI to accept any raw JSON
+# dictionary sent in the request body without enforcing a strict data shape.
+@app.put("/books/update-book")
+async def update_book(updated_book: dict = Body()):
+    for i in range(len(BOOKS)):
+        # Fixed: Use dictionary key lookup ["title"] instead of dot notation .title
+        if BOOKS[i].get("title").lower() == updated_book.get("title", "").lower():
+            BOOKS[i] = updated_book
+            return {"message": "Book updated successfully", "book": updated_book}
+
+    raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="Book to update not found")
+
+
+@app.delete("/books/delete-book/{book_title}")
+# remove vs pop
+async def delete_book(book_title: str):
+    for book in BOOKS:
+        if book.get("title", "").lower() == book.get("title", "").lower():
+            BOOKS.remove(book)

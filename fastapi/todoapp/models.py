@@ -1,7 +1,7 @@
-from database import Base
+from todoapp.database import Base
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
 
-
+# Base not BaseModel
 class Todos(Base):
     __tablename__ = "todos"
     id = Column(Integer, primary_key=True, index=True)
@@ -15,4 +15,17 @@ class Todos(Base):
         self.title = todo_request.title
         self.description = todo_request.description
         self.priority = todo_request.priority
-        self.complete = todo_request.complete
+        self.completed = todo_request.completed
+
+
+class Users(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String, unique=True)
+    user_name = Column(String, unique=True)
+    first_name = Column(String)
+    last_name = Column(String)
+    hashed_password = Column(String)
+    is_active = Column(Boolean, default=True)
+    role = Column(String)

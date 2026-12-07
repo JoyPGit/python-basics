@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fastapi import FastAPI, Body, Path, Query, HTTPException
 from pydantic import BaseModel, Field
 
@@ -18,15 +20,15 @@ class Book:
         self.description = description
         self.rating = rating
 
-
+# BaseModel??
 class BookRequest(BaseModel):
+    id : Optional[int] = None
     title: str = Field(min_length=5)
     author: str = Field(min_length=6)
     description: str = Field(min_length=10, max_length=120)
     rating: int = Field(default=0, gt=-1, lt=11)
 
 
-# BaseModel??
 
 BOOKS = [
     Book(1, 'Computer Science Pro', 'Author One', 'nice book', 8),
@@ -73,6 +75,30 @@ async def get_books_by_rating(book_rating : int = Query(default=0, gt=0, lt = 11
 
     return books_response
 
+
+# id needs to be mandatory for search
+# best is to replace the old with new, old will be garbage collected
+# how to send error if no id found
+@app.put("/books/update-book")
+async def update_book(book_request : BookRequest):
+    if book_request.id is None:
+        raise HTTPException(status_code=400, detail="Book ID is required for update")
+    for i in range(len(BOOKS)):
+        if BOOKS[i].id == book_request.id:
+            BOOKS[i] = Book(**book_request.model_dump())
+            return {"message": "Book updated successfully", "book": BOOKS[i]}
+
+    raise HTTPException(status_code=404, detail="Book not found")
+
+
+@app.delete("/books/{book_id}")
+async def delete_book(book_id : int = Path(..., gt=0)):
+    for book in BOOKS:
+        if book.id == book_id:
+            BOOKS.remove(book)
+            return {"message": "Book deleted successfully", "book": BOOKS[0]}
+
+    raise HTTPException(status_code=404, detail="Book not found")
 
 def get_book_id():
     if not BOOKS:

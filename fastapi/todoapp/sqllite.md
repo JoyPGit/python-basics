@@ -34,3 +34,30 @@ Because lifespan is only called later by Uvicorn after the entire file has finis
 Any variable or statement sitting at the top level (unindented) runs immediately on the exact line Python reads it. If you try to use a variable at the top level before Python has reached the line where it is created, Python crashes with a NameError because that variable does not exist in memory yet.
 
 - so, in short, for functions it works wherever you define it
+
+---
+`db_dependency = Annotated[Session, Depends(get_db)]`
+
+Breaking It Down Piece by Piece
+- Session (SQLAlchemy):
+This tells FastAPI and your type checker (like VS Code or PyCharm) that whatever this variable represents, it is an active database session instance from SQLAlchemy.
+
+- Depends(get_db) (FastAPI):
+This is FastAPI's Dependency Injection system. It tells FastAPI: "Before you run any route that uses this dependency, execute the get_db() function to open a database session."
+
+- Annotated[...] (Python Standard Library):
+Introduced in Python 3.9, Annotated allows you to attach metadata (in this case, FastAPI's Depends) to a standard type hint (Session) without changing how the type behaves.
+
+#### What Happens Behind the Scenes When a Request Comes In?
+When a client hits one of your routes (like GET /todos or POST /todo), FastAPI follows this exact sequence:
+
+- Opens the Session: FastAPI automatically calls your get_db() generator function. It creates a new database session 
+  (db = SessionLocal()) and yields it.
+
+- Injects it into the Route: FastAPI passes that active db session into your route function parameter (e.g., async def 
+read_all(db: db_dependency):).
+
+- Waits and Handles Request: Your route runs its database queries using that db session.
+
+- Cleans Up (The finally block): Once the response is sent back to the client, FastAPI resumes the get_db() generator 
+function, hitting your finally: block to safely close the session (db.close()) so you don't leak database connections.

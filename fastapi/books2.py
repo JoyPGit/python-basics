@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Body
+from fastapi import FastAPI, Body, Path, Query, HTTPException
 from pydantic import BaseModel, Field
 
 app = FastAPI()
@@ -47,6 +47,31 @@ async def create_book(new_book_request: BookRequest):
     BOOKS.append(new_book)
 
     return {"message": "Book added successfully", "book": new_book}
+
+
+# validation for path param, > 0
+# import Path from fastapi
+@app.get("/book/{book_id}")
+async def get_book_by_title(book_id: int = Path(..., gt=0)):
+    for book in BOOKS:
+        if book.id == book_id:
+            return book
+    raise HTTPException(status_code=404, detail="Book not found")
+
+
+# validation for query param, > 0
+@app.get("/books/")
+async def get_books_by_rating(book_rating : int = Query(default=0, gt=0, lt = 11)):
+    books_response = []
+    for book in BOOKS:
+        if book.rating == book_rating:
+            books_response.append(book)
+
+    # Check if we found anything after scanning all books
+    if not books_response:
+        raise HTTPException(status_code=404, detail="No books found with this rating")
+
+    return books_response
 
 
 def get_book_id():

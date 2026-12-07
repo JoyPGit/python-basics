@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-import models
 import todoapp.models
+
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from fastapi.security import OAuth2PasswordRequestForm
 from jose import jwt
@@ -32,12 +32,12 @@ ALGORITHM = "HS256"
 
 @auth_router.get("/auth/all-users", status_code=status.HTTP_200_OK)
 async def get_all_users(db: db_dependency):
-    return db.query(models.model.Users).all()
+    return db.query(todoapp.models.model.Users).all()
 
 
 @auth_router.get("/auth/{user_id}", status_code=status.HTTP_200_OK)
 async def get_user(db: db_dependency, user_id: int = Path(gt=0)):
-    user = db.query(models.model.Users).filter(models.model.Users.id == user_id).first()
+    user = db.query(todoapp.models.model.Users).filter(todoapp.models.model.Users.id == user_id).first()
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return user
@@ -45,7 +45,7 @@ async def get_user(db: db_dependency, user_id: int = Path(gt=0)):
 
 @auth_router.post("/auth", status_code=status.HTTP_201_CREATED)
 async def create_user(db: db_dependency, create_user_request: CreateUserRequest):
-    create_user_model = models.model.Users(
+    create_user_model = todoapp.models.model.Users(
         email=create_user_request.email,
         user_name=create_user_request.username,
         first_name=create_user_request.fist_name,
@@ -58,17 +58,6 @@ async def create_user(db: db_dependency, create_user_request: CreateUserRequest)
     db.commit()
 
 
-
-
-def authenticate_user(username: str, password: str, db):
-    user = db.query(models.model.Users).filter(models.model.Users.user_name == username).first()
-    if not user:
-        return False
-    if not bcrypt_context.verify(password, user.password):
-        return False
-    return user
-
-
 @auth_router.post("/token", response_model= Token, status_code=status.HTTP_201_CREATED)
 async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
                                  db: db_dependency):
@@ -79,6 +68,20 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
         )
     token = create_access_token(user.user_name, user.id, timedelta(minutes=20))
     return {"access_token": token, "token_type": "bearer"}
+
+
+
+def authenticate_user(username: str, password: str, db):
+    user = db.query(todoapp.models.model.Users).filter(todoapp.models.model.Users.user_name == username).first()
+    if not user:
+        return False
+    if not bcrypt_context.verify(password, user.password):
+        return False
+    return user
+
+######################
+## HELPER METHODS
+######################
 
 
 def create_access_token(username: str, user_id : int, expires_delta: timedelta | None = None):

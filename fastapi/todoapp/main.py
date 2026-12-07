@@ -10,10 +10,6 @@ from sqlalchemy.orm import Session
 
 
 # --- LIFESPAN ---
-def init_db():
-    models.Base.metadata.create_all(bind=engine)
-
-
 # The lifespan context manager is FastAPI's modern, recommended way to handle code
 # that needs to run right when your application starts up and right when it shuts down.
 # It replaces the older, deprecated @app.on_event("startup") and
@@ -49,6 +45,7 @@ def get_db():
         db.close()
 
 
+# get_db
 db_dependency = Annotated[Session, Depends(get_db)]
 
 
@@ -80,10 +77,50 @@ async def read_todo(db: db_dependency, todo_id: int = Path(gt=0)):
 
 
 # 3. POST (Create)
+# same model_dump
+# why empty object w/o `db.refresh(todo_model)`
+# SQLAlchemy doesn't automatically update your local Python object with an extra query
+# for two main reasons:
+# 1. Performance: If you are inserting thousands of rows in a batch, running an extra SELECT query after every single
+# insert just to fetch the new id would cause massive performance slowdowns. SQLAlchemy avoids unnecessary database roundtrips by default.
+#
+# 2. State Separation: SQLAlchemy keeps track of object states. Once a transaction is committed, the session considers
+# the object detached or expired until you explicitly ask it to sync back up.
 @app.post("/todo", status_code=status.HTTP_201_CREATED)
 async def create_todo(db: db_dependency, todo_request: TodoRequest):
     todo_model = Todos(**todo_request.model_dump())
 
     db.add(todo_model)
     db.commit()
+    db.refresh(todo_model)
+    return todo_model
 
+
+# 4. PUT (Update)
+# db: db_dependency: Injects an active SQLAlchemy database session using your custom get_db() generator wrapped in Annotated.
+# todo_request: TodoRequest: Automatically expects a JSON body in the incoming HTTP request and validates it against your Pydantic schema (TodoRequest).
+@app.put("/todo/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def update_todo(
+        db: db_dependency, todo_request: TodoRequest, todo_id: int = Path(gt=0)
+):
+    todo_model = db.query(Todos).filter(Todos.id == todo_id).first()
+    if todo_model is None:
+        raise HTTPException(status_code=404, detail="Todo not found.")
+
+    todo_model.update_from_request(todo_request)
+
+    db.add(todo_model)
+    db.commit()
+
+
+# 5. DELETE
+# query().filter().first()
+@app.delete("/todo/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_todo(db: db_dependency, todo_id: int = Path(gt=0)):
+    todo_model = db.query(Todos).filter(Todos.id == todo_id).first()
+    if todo_model is None:
+        raise HTTPException(status_code=404, detail="Todo not found.")
+
+    db.query(Todos).filter(Todos.id == todo_id).delete()
+    db.commit()
+    

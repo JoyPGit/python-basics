@@ -2,7 +2,7 @@ from typing import Annotated
 
 from todoapp.database import SessionLocal
 from fastapi import Depends, HTTPException, Path, status, APIRouter
-from todoapp.models import Todos
+from todoapp.models.model import Todos
 from todoapp.schemas import schema
 from sqlalchemy.orm import Session
 

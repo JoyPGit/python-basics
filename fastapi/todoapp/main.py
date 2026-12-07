@@ -2,9 +2,8 @@ from contextlib import asynccontextmanager
 
 from todoapp.database import engine
 from fastapi import FastAPI
-import todoapp.models
-from todoapp.routers import auth
-from todoapp.routers import todos
+from todoapp.models import model
+from todoapp.routers import auth, todos
 
 
 # --- DATABASE INIT ---
@@ -14,7 +13,7 @@ from todoapp.routers import todos
 # SQLAlchemy says: "Create a new session, and bind it to this specific engine
 # so it knows where to read and write data."
 def init_db():
-  todoapp.models.Base.metadata.create_all(bind=engine)
+  model.Base.metadata.create_all(bind=engine)
 
 # --- LIFESPAN ---
 # The lifespan context manager is FastAPI's modern, recommended way to handle code

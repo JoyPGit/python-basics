@@ -16,3 +16,8 @@ class CreateUserRequest(BaseModel):
     last_name: str = Field(min_length=3)
     password: str = Field(min_length=3)
     role: str = Field(min_length=3)
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str

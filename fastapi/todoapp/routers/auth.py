@@ -1,13 +1,16 @@
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-from todoapp.database import SessionLocal
-
-from fastapi import Depends, HTTPException, Path, status, APIRouter
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
-from todoapp.schemas.schema import CreateUserRequest
+import models
 import todoapp.models
+from fastapi import APIRouter, Depends, HTTPException, Path, status
+from fastapi.security import OAuth2PasswordRequestForm
+from jose import jwt
 from passlib.context import CryptContext
+from sqlalchemy.orm import Session
+
+from todoapp.database import SessionLocal
+from todoapp.schemas.schema import CreateUserRequest, Token
 
 auth_router = APIRouter()
 bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -23,15 +26,18 @@ def get_db():
 
 db_dependency = Annotated[Session, Depends(get_db)]
 
+SECRET_KEY = "53a47d3a7313bdf4563c02dcd85c74e43925743ed6eb5f0b8d2937f1989dcce7"
+ALGORITHM = "HS256"
 
-@auth_router.get("/auth", status_code=status.HTTP_200_OK)
+
+@auth_router.get("/auth/all-users", status_code=status.HTTP_200_OK)
 async def get_all_users(db: db_dependency):
-    return db.query(todoapp.models.Users).all()
+    return db.query(models.model.Users).all()
 
 
 @auth_router.get("/auth/{user_id}", status_code=status.HTTP_200_OK)
 async def get_user(db: db_dependency, user_id: int = Path(gt=0)):
-    user = db.query(todoapp.models.Users).filter(todoapp.models.Users.id == user_id).first()
+    user = db.query(models.model.Users).filter(models.model.Users.id == user_id).first()
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
     return user
@@ -39,7 +45,7 @@ async def get_user(db: db_dependency, user_id: int = Path(gt=0)):
 
 @auth_router.post("/auth", status_code=status.HTTP_201_CREATED)
 async def create_user(db: db_dependency, create_user_request: CreateUserRequest):
-    create_user_model = todoapp.models.Users(
+    create_user_model = models.model.Users(
         email=create_user_request.email,
         user_name=create_user_request.username,
         first_name=create_user_request.fist_name,
@@ -50,3 +56,44 @@ async def create_user(db: db_dependency, create_user_request: CreateUserRequest)
     )
     db.add(create_user_model)
     db.commit()
+
+
+
+
+def authenticate_user(username: str, password: str, db):
+    user = db.query(models.model.Users).filter(models.model.Users.user_name == username).first()
+    if not user:
+        return False
+    if not bcrypt_context.verify(password, user.password):
+        return False
+    return user
+
+
+@auth_router.post("/token", response_model= Token, status_code=status.HTTP_201_CREATED)
+async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+                                 db: db_dependency):
+    user = authenticate_user(form_data.username, form_data.password, db)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+    token = create_access_token(user.user_name, user.id, timedelta(minutes=20))
+    return {"access_token": token, "token_type": "bearer"}
+
+
+def create_access_token(username: str, user_id : int, expires_delta: timedelta | None = None):
+    encode = {"sub": username, "id": user_id}
+
+    if expires_delta:
+        expires = datetime.now(timezone.utc) + expires_delta
+    else:
+        expires = datetime.now(timezone.utc) + timedelta(minutes=15)
+
+    # 2. Include all claims directly in the dictionary
+    to_encode = {
+        "sub": username,
+        "exp": expires
+    }
+
+    # 3. Encode and return
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)

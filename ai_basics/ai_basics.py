@@ -23,6 +23,7 @@ async def call_model(model_name: str, query: str) -> str:
     await asyncio.sleep(0.1)
     return f"[{model_name}] answered '{query}'"
 
+# Indicates the function modifies the app in place and does not return a value.
 
 async def main() -> None:
     raw_llm_json = '{"tool_name": "search_docs", "confidence": 0.92, "arguments": {"q": "uv sync"}}'

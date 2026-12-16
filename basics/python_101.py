@@ -13,12 +13,19 @@ print("var revenue reassigned : ", revenue)
 revenues = [10, 20, 30]
 print(revenues)
 
+# how many datatypes are there in python
 message = """
 Hello world in multi
 lines
 """
 print(message)
 print(message[:3])  # by default starts from index 0 and excludes index 3
+print("split by space")
+for split_string in message.split(" "):
+    print(split_string)
+print(split_string)
+print(split_string[2])
+#why print l?
 
 value = 40
 if value > 40:
@@ -41,6 +48,7 @@ low_income = True
 good_credit = True
 bad_credit = True
 student = True
+
 
 if low_income and bad_credit and student:
     print('not eligible')
@@ -96,7 +104,7 @@ def run(number):
 
 
 run(2)
-print(run(2))  # None returned by default
+print(run(2))  # None returned by default saa no reyurn value
 
 print("Exceptions")
 
@@ -130,13 +138,13 @@ print(add(1, 5))
 add_lambda = lambda x, y: x + y
 print(add_lambda(1, 5))
 
-
+# which is x and which is n? how are they passed
 # make_adder returns a method
 def make_adder(n):
     return lambda x: x + n
 
 
-print(make_adder(3)(2))
+print("make adder", make_adder(4)(2))
 print((make_adder(3)(2)) + make_adder(5)(2))
 
 
@@ -149,9 +157,9 @@ def fruits(*args):
 fruits("apple", "banana", "cherry")
 
 
-# keyword args, key value **args
+# kw_args -> short for keyword args -> represents key value **args
 # keyword argument names in a function call must be valid Python variable identifiers—they cannot start with a digit,
-# and same key isn't allowed all can't be name
+# and same key isn't allowed all can't be `name`
 def fruits_kw(**kw_args):
     for key, value in kw_args.items():
         print("{}: {}".format(key, value))
@@ -178,7 +186,7 @@ spam[2] = spam[1]
 print(spam)
 
 list1 = ['a', 'b', 'c']
-list2 = [1, 2, 3];
+list2 = [1, 2, 3]
 list3 = list1 + list2
 print(list3)
 list3 = list3 * 3
@@ -194,7 +202,7 @@ def findIndex(arg):
         print("exception")
 
 
-findIndex('ab');
+findIndex('ab')
 
 list1.insert(4, 'd')
 print(list1)

@@ -4,7 +4,7 @@ from curses.ascii import islower, isupper
 def spam():
     global eggs
     eggs = 'spam'
-    print(f"global var can be changed outside eggs are {eggs}")
+    print(f"global var can be changed outside; eggs are {eggs}")
 
 spam()
 eggs = 'not spam'

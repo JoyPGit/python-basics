@@ -1,4 +1,16 @@
-# classes, oops
+# why dunder main?
+def main():
+    print("Hello Python")
+
+if __name__ == "__main__":
+    main()
+
+
+# Python provides a special variable called __name__.
+# It has two important behaviours:
+# - When you execute a Python file directly, __name__ becomes "__main__".
+# - When another Python file imports it, __name__ becomes the module's name.
+
 
 str1 = "hello"
 str2 = "world"
@@ -81,5 +93,3 @@ try:
     print(count_1 + 2)
 except Exception:
     print("Exception occurred :: addition supports only objects of type Counter")
-
-

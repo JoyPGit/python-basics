@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field
 
 
+# has DTOs
+
 # BaseModel
 class TodoRequest(BaseModel):
     title: str = Field(min_length=3)

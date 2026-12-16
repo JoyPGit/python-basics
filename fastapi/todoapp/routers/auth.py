@@ -4,8 +4,9 @@ from typing import Annotated
 import todoapp.models
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from jose import jwt
+from opentelemetry.context import get_current
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -13,8 +14,6 @@ from todoapp.database import SessionLocal
 from todoapp.schemas.schema import CreateUserRequest, Token
 
 auth_router = APIRouter()
-bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 def get_db():
     db = SessionLocal()
@@ -28,6 +27,8 @@ db_dependency = Annotated[Session, Depends(get_db)]
 
 SECRET_KEY = "53a47d3a7313bdf4563c02dcd85c74e43925743ed6eb5f0b8d2937f1989dcce7"
 ALGORITHM = "HS256"
+bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+oauth2_bearer = OAuth2PasswordBearer(tokenUrl="auth/token")
 
 
 @auth_router.get("/auth/all-users", status_code=status.HTTP_200_OK)
@@ -75,7 +76,7 @@ def authenticate_user(username: str, password: str, db):
     user = db.query(todoapp.models.model.Users).filter(todoapp.models.model.Users.user_name == username).first()
     if not user:
         return False
-    if not bcrypt_context.verify(password, user.password):
+    if not bcrypt_context.verify(password, user.hashed_password):
         return False
     return user
 
@@ -100,3 +101,15 @@ def create_access_token(username: str, user_id : int, expires_delta: timedelta |
 
     # 3. Encode and return
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+
+async def get_current_user(token : Annotated[str, Depends(oauth2_bearer)]):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        user_id: int = payload.get("id")
+        if username is None or user_id is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")
+        return {"username" : username, "user_id" : user_id}
+    except jwt.JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials")

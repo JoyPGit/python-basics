@@ -26,7 +26,7 @@ todo_router = APIRouter()
 # --- ROUTES ---
 
 # 1. GET ALL
-@todo_router.get("/", status_code=status.HTTP_200_OK)
+@todo_router.get("/todo/all", status_code=status.HTTP_200_OK)
 async def read_all(db: db_dependency):
     return db.query(Todos).all()
 

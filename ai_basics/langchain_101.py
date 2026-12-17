@@ -5,17 +5,19 @@ from langchain.chat_models import init_chat_model
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
-from openai.types.conversations import conversation
+from starlette.responses import Response
+
 
 from dotenv import load_dotenv
 
 load_dotenv()
 from langchain_core.tools import tool
 
+
+
 import requests
 from langchain.agents import create_agent
 
-from starlette.responses import Response
 
 # https://www.langchain.com/blog/deep-agents-vs-langchain-vs-langgraph
 

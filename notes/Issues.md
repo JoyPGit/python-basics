@@ -14,3 +14,8 @@ To create a pyproject.toml file in your current folder, run uv init --bare in yo
 """
 Deserializing unregistered type __main__.WeatherResponse from checkpoint. This will be blocked in a future version. Set LANGGRAPH_STRICT_MSGPACK=true to block now, or add to allowed_msgpack_modules to allow explicitly: [('__main__', 'WeatherResponse')]
 """
+
+
+uv add langchain-community -> if doesnt work because of toml, use
+uv pip install langchain-community
+uv pip install faiss-cpu

@@ -5,6 +5,7 @@ from typing import Any
 import httpx
 from httpcore import TimeoutException
 
+from exceptions import NetworkConnectionError
 from network.utils import raise_for_status
 
 semaphore = asyncio.Semaphore(10)
@@ -32,6 +33,7 @@ async def call_api(client: Any, user_id: str, base_delay=0.5, max_attempts=4):
                     response.raise_for_status()
                     return response.json()
         except httpx.HTTPStatusError as exc:
+            # Fail-fast on unknown 4xx errors
             if exc.response.status_code == 404:
                 raise ValueError(f"User {user_id} not found") from exc
             if exc.response.status_code == 400:
@@ -40,13 +42,14 @@ async def call_api(client: Any, user_id: str, base_delay=0.5, max_attempts=4):
                 await asyncio.sleep(base_delay, i)
             if exc.response.status_code == 403:
                 raise ValueError(f"Forbidden: User {user_id} not found") from exc
-        except (TimeoutException, TimeoutError):
-            # Re-raise if we've used our last attempt (never swallow it)
+        except (TimeoutException, TimeoutError, httpx.NetworkError):
+            # swallow on previous attempts, loop takes care
+            # Re-raise on our last attempt (never swallow it)
             if i == max_attempts - 1:
                 raise
 
-            # Only reached if a retryable error occurred and attempts remain
-            await asyncio.sleep(backoff(base_delay, i))
+        # Only reached if a retryable error occurred and attempts remain
+        await asyncio.sleep(backoff(base_delay, i))
 
 
 def backoff(delay: float, attempt: int):
